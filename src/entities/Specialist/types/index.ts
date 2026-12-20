@@ -1,1 +1,1 @@
-export type {StrapiMedia, Specialty, Specialist, StrapiCollectionResponse, StrapiSingleResponse } from './Specialist';
+export type {StrapiMedia, Accreditation, Specialty, Specialist, StrapiCollectionResponse, StrapiSingleResponse } from './Specialist';

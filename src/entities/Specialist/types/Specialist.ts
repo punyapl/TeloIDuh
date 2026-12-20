@@ -4,6 +4,8 @@ export interface StrapiMedia {
     name: string;
     url: string;
     alternativeText?: string;
+    mime?: string;
+    ext?: string;
     width: number;
     height: number;
     formats?: {
@@ -11,6 +13,13 @@ export interface StrapiMedia {
         small?: { url: string; width: number; height: number };
         medium?: { url: string; width: number; height: number };
     };
+}
+
+export interface Accreditation {
+    id?: number;
+    type: 'accreditation' | 'certificate';
+    specialty: string;
+    validUntil: string;
 }
 
 export interface Specialty {
@@ -27,6 +36,12 @@ export interface Specialist {
     slug: string;
     photo: StrapiMedia | null;
     specialties: Specialty[];
+    position?: string | null;
+    education?: string | null;
+    accreditations?: Accreditation[] | null;
+    workSchedule?: string | null;
+    receptionHours?: string | null;
+    documents?: StrapiMedia[] | null;
 }
 
 // Strapi v5 collection response shape

@@ -60,6 +60,7 @@ export const SpecialistList = () => {
                                 specialty={specialist.specialties.map((s) => s.name).join(", ")}
                                 name={specialist.fullName}
                                 index={getFormattedIndex(i)}
+                                slug={specialist.slug}
                             />
                         </div>
                     ))}

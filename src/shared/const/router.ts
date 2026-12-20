@@ -2,6 +2,7 @@ export enum AppRoutes {
     MAIN = 'main',
     SERVICES = 'services',
     SPECIALISTS = 'specialists',
+    SPECIALIST = 'specialist',
     // UI_KIT = 'ui_kit',
     PROMOTIONS = 'promotions',
     PROMOTION = 'promotion',
@@ -25,6 +26,7 @@ export enum AppRoutes {
 export const getRouteMain = () => '/'
 export const getRouteServices = () => '/services'
 export const getRouteSpecialists = () => '/specialists'
+export const getRouteSpecialist = (slug: string) => `/specialists/${slug}`
 export const getRoutePromotions = () => '/promo'
 export const getRoutePromotion = (slug: string) => `/promo/${slug}`
 export const getRouteNews = () => '/news'
@@ -44,6 +46,7 @@ export const AppRouteByPathPattern: Record<string, AppRoutes> = {
     [getRouteMain()]: AppRoutes.MAIN,
     [getRouteServices()]: AppRoutes.SERVICES,
     [getRouteSpecialists()]: AppRoutes.SPECIALISTS,
+    [getRouteSpecialist(':slug')]: AppRoutes.SPECIALIST,
     [getRoutePromotions()]: AppRoutes.PROMOTIONS,
     [getRoutePromotion(':slug')]: AppRoutes.PROMOTION,
     [getRouteNews()]: AppRoutes.NEWS,

@@ -1,11 +1,14 @@
 // SpecialistCard.tsx
+import { Link } from 'react-router-dom';
 import { Button } from '@/shared/ui/Button';
+import { getRouteSpecialist } from '@/shared/const/router';
 
 interface SpecialistCardProps {
     image: string;
     specialty: string;
     index: string; // номер (01, 02, ...)
     name: string;
+    slug: string;
     onAppointment?: () => void;
 }
 
@@ -15,21 +18,25 @@ export const SpecialistCard = (props: SpecialistCardProps) => {
         specialty,
         index,
         name,
+        slug,
         onAppointment,
     } = props;
 
     return (
         <div className="flex flex-col gap-[24px] bg-transparent w-full xl:max-w-[428px] h-full group">
-            {/* Фото */}
-            <div className="w-full h-[520px] max-md:h-[420px] overflow-hidden bg-background-secondary rounded-[4px] shrink-0">
-                <img
-                    src={image}
-                    alt={name}
-                    className="w-full h-full object-cover object-top transition-transform duration-1000 group-hover:scale-110"
-                />
-            </div>
+            <Link
+                to={getRouteSpecialist(slug)}
+                className="flex flex-col gap-[24px] rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+            >
+                {/* Фото */}
+                <div className="w-full h-[520px] max-md:h-[420px] overflow-hidden bg-background-secondary rounded-[4px] shrink-0">
+                    <img
+                        src={image}
+                        alt={name}
+                        className="w-full h-full object-cover object-top transition-transform duration-1000 group-hover:scale-110"
+                    />
+                </div>
 
-            <div className='flex flex-col justify-between gap-[24px] h-full'>
                 <div className="flex flex-col gap-[16px]">
                     {/* Мета: специальность + номер */}
                     <div className="flex items-center justify-between">
@@ -46,6 +53,9 @@ export const SpecialistCard = (props: SpecialistCardProps) => {
                         {name}
                     </h4>
                 </div>
+            </Link>
+
+            <div className='flex flex-col justify-between gap-[24px] h-full'>
                 {/* Кнопка */}
                 <Button
                     theme='default'
