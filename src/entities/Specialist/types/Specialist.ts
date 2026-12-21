@@ -38,6 +38,7 @@ export interface Specialist {
     specialties: Specialty[];
     position?: string | null;
     education?: string | null;
+    about?: string | null;
     accreditations?: Accreditation[] | null;
     workSchedule?: string | null;
     receptionHours?: string | null;

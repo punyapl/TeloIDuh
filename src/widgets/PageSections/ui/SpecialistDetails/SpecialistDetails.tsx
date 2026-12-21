@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { Helmet } from "react-helmet-async";
-import DOMPurify from "dompurify";
 import { specialistApi } from "@/entities/Specialist";
 import type { Accreditation, Specialist, StrapiMedia } from "@/entities/Specialist";
 import doctorPlaceholder from "@/shared/assets/images/doctorPlaceholder.jpg";
@@ -11,6 +10,7 @@ import { getStrapiMediaUrl } from "@/shared/lib/getStrapiMediaUrl";
 import { Heading } from "@/shared/ui/Heading";
 import { Link } from "@/shared/ui/Link";
 import { Loader } from "@/shared/ui/Loader";
+import { MarkdownRenderer } from "@/shared/ui/MarkdownRenderer";
 import { Section } from "@/shared/ui/Section";
 
 const FALLBACK_TEXT = "Информация уточняется";
@@ -41,13 +41,6 @@ const isPdf = (document: StrapiMedia) => {
     if (document.ext?.toLowerCase() === ".pdf") return true;
     return /\.pdf(\?|$)/i.test(document.url);
 };
-
-const RichText = ({ html }: { html: string }) => (
-    <div
-        className="font-p-md text-text-primary [&_p]:mb-[12px] [&_p:last-child]:mb-0 [&_ul]:mb-[12px] [&_ul]:list-disc [&_ul]:pl-[24px] [&_ol]:mb-[12px] [&_ol]:list-decimal [&_ol]:pl-[24px] [&_li]:mb-[4px] [&_h1]:font-h2 [&_h2]:font-h3 [&_h3]:font-h4 [&_h4]:font-h5 [&_a]:text-accent [&_a]:underline [&_strong]:font-bold [&_em]:italic"
-        dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(html) }}
-    />
-);
 
 interface SpecialistLoadState {
     slug?: string;
@@ -111,6 +104,7 @@ export const SpecialistDetails = () => {
         .filter((name) => hasText(name));
     const position = hasText(specialist.position) ? specialist.position : null;
     const education = hasText(specialist.education) ? specialist.education : null;
+    const about = hasText(specialist.about) ? specialist.about : null;
     const workSchedule = hasText(specialist.workSchedule) ? specialist.workSchedule : null;
     const receptionHours = hasText(specialist.receptionHours) ? specialist.receptionHours : null;
     const accreditations = specialist.accreditations ?? [];
@@ -204,6 +198,20 @@ export const SpecialistDetails = () => {
                 </div>
             </Section>
 
+            {about && (
+                <Section
+                    SectionClassName="pb-[60px] max-xl:pb-[30px] max-md:pb-[16px] px-[48px] max-md:px-[24px]"
+                    ContainerClassName="flex flex-col gap-[40px] max-md:gap-[20px]"
+                    role="region"
+                    aria-label="specialist-about"
+                >
+                    <div className="flex flex-col gap-[16px]">
+                        <h2 className="font-h2 text-heading uppercase">О враче</h2>
+                        <MarkdownRenderer content={about} />
+                    </div>
+                </Section>
+            )}
+
             <Section
                 SectionClassName="pb-[60px] max-xl:pb-[30px] max-md:pb-[16px] px-[48px] max-md:px-[24px]"
                 ContainerClassName="flex flex-col gap-[40px] max-md:gap-[20px]"
@@ -213,7 +221,7 @@ export const SpecialistDetails = () => {
                 <div className="flex flex-col gap-[16px]">
                     <h2 className="font-h2 text-heading uppercase">Образование</h2>
                     {education ? (
-                        <RichText html={education} />
+                        <MarkdownRenderer content={education} />
                     ) : (
                         <p className="font-p-md text-text-primary">{FALLBACK_TEXT}</p>
                     )}
