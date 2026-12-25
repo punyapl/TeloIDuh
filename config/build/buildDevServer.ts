@@ -7,6 +7,13 @@ export function buildDevServer (options: BuildOptions): DevServerConfiguration {
         open: false,
         historyApiFallback: true,
         hot: true,
-        allowedHosts: ['all']
+        allowedHosts: ['all'],
+        proxy: options.apiProxyTarget
+            ? [{
+                context: ['/api'],
+                target: options.apiProxyTarget,
+                changeOrigin: true,
+            }]
+            : undefined,
     }
 }

@@ -7,6 +7,7 @@ import {
     // getRouteUIKit,
     getRouteServices,
     getRouteSpecialists,
+    getRouteSpecialist,
     getRoutePromotions,
     getRoutePromotion,
     getRouteNews,
@@ -25,6 +26,7 @@ import {
 import { RouteErrorBoundary } from '../ui/RouteErrorBoundary'
 import { ServicesPage } from '@/pages/ServicesPage'
 import { SpecialistsPage } from '@/pages/SpecialistsPage'
+import { SpecialistPage } from '@/pages/SpecialistPage'
 import { PromotionsPage } from '@/pages/PromotionsPage'
 import { PromotionPage } from '@/pages/PromotionPage'
 import { NewsPage } from '@/pages/NewsPage'
@@ -55,6 +57,11 @@ export const routeConfig: Record<AppRoutes, RouteObject> = {
     [AppRoutes.SPECIALISTS]: {
         path: getRouteSpecialists(),
         element: <SpecialistsPage />,
+        errorElement: <RouteErrorBoundary />,
+    },
+    [AppRoutes.SPECIALIST]: {
+        path: getRouteSpecialist(':id'),
+        element: <SpecialistPage />,
         errorElement: <RouteErrorBoundary />,
     },
     [AppRoutes.PROMOTIONS]: {

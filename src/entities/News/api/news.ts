@@ -1,6 +1,7 @@
 import { buildUrl } from "@/shared/lib/buildApiUrl";
 import { ArticleItem, } from "../../Article";
 import { isPreviewMode } from "@/shared/lib/preview";
+import { getPreviewContentBySlug } from "@/shared/api";
 
 interface NewsListResponse {
     data: ArticleItem[];
@@ -43,11 +44,14 @@ export const getNews = async (
 };
 
 export const getNewsArticleBySlug = async (slug: string): Promise<ArticleItem | null> => {
+    if (isPreviewMode()) {
+        return getPreviewContentBySlug<ArticleItem>('news-articles', slug);
+    }
+
     const res = await fetch(
         buildUrl('/api/news-articles', {
             'filters[slug][$eq]': slug,
             populate: '*',
-            ...(isPreviewMode() && { status: 'draft' }),
         })
     );
     const json = await res.json();

@@ -1,27 +1,29 @@
-import { Specialist } from "@/entities/Specialist/types";
+import type { Specialist } from "@/entities/Specialist";
 import doctorPlaceholder from '@/shared/assets/images/doctorPlaceholder.jpg'
 import { Section } from "@/shared/ui/Section"
 import { SpecialistCard } from "@/widgets/SpecialistCard";
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { specialistApi } from "@/entities/Specialist";
 import { getFormattedIndex } from "@/shared/lib/getFormattedIndex";
-import { getStrapiMediaUrl } from "@/shared/lib/getStrapiMediaUrl/getStrapiMediaUrl";
 
 
 export const SpecialistList = () => {
     const [specialists, setSpecialists] = useState<Specialist[]>([]);
-    const [isLoading, setIsLoading] = useState(false);
+    const [isLoading, setIsLoading] = useState(true);
     const [hasMore, setHasMore] = useState(false);
+    const [hasError, setHasError] = useState(false);
     const [search, setSearch] = useState("");
 
     const loadSpecialists = useCallback(async (currentSearch: string, offset: number, append: boolean) => {
         setIsLoading(true);
+        setHasError(false);
         try {
             const { data: newSpecialists, meta } = await specialistApi.getSpecialists(9, offset, currentSearch || undefined);
             setSpecialists((prev) => (append ? [...prev, ...newSpecialists] : newSpecialists));
             setHasMore(meta.pagination.hasMore);
         } catch (e) {
             console.error('Error loading specialists:', e);
+            setHasError(true);
             setHasMore(false);
         } finally {
             setIsLoading(false);
@@ -35,8 +37,31 @@ export const SpecialistList = () => {
 
     // первичная загрузка
     useEffect(() => {
-        loadSpecialists("", 0, false);
-    }, [loadSpecialists]);
+        let cancelled = false;
+
+        const loadInitialSpecialists = async () => {
+            try {
+                const { data: newSpecialists, meta } = await specialistApi.getSpecialists(9, 0);
+                if (cancelled) return;
+                setSpecialists(newSpecialists);
+                setHasMore(meta.pagination.hasMore);
+                setHasError(false);
+            } catch (e) {
+                if (cancelled) return;
+                console.error('Error loading specialists:', e);
+                setHasError(true);
+                setHasMore(false);
+            } finally {
+                if (!cancelled) setIsLoading(false);
+            }
+        };
+
+        void loadInitialSpecialists();
+
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
     const showEmpty = !isLoading && specialists.length === 0;
 
@@ -47,7 +72,11 @@ export const SpecialistList = () => {
             role="region"
             aria-label="specialist-list"
         >
-            {showEmpty ? (
+            {hasError && specialists.length === 0 ? (
+                <p className="font-p-md text-text-secondary text-center">
+                    Не удалось загрузить специалистов. Попробуйте обновить страницу позже.
+                </p>
+            ) : showEmpty ? (
                 <p className="font-p-md text-text-secondary text-center">
                     Ничего не найдено
                 </p>
@@ -56,10 +85,13 @@ export const SpecialistList = () => {
                     {specialists.map((specialist, i) => (
                         <div className="flex items-center justify-center" key={specialist.id}>
                             <SpecialistCard
-                                image={getStrapiMediaUrl(specialist.photo ?? undefined, doctorPlaceholder)}
-                                specialty={specialist.specialties.map((s) => s.name).join(", ")}
+                                image={specialist.photo ?? doctorPlaceholder}
+                                specialty={specialist.specialties.join(", ")}
                                 name={specialist.fullName}
                                 index={getFormattedIndex(i)}
+                                id={specialist.id}
+                                specialistData={specialist}
+                                incomplete={specialist.incomplete}
                             />
                         </div>
                     ))}

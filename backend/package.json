@@ -1,0 +1,25 @@
+{
+  "name": "teloiduh-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Серверный прокси TeloIDuh для интеграции с МИС",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/services.test.js test/security.test.js test/specialists.test.js test/appointments.test.js test/specialistEventTypes.test.js test/logging.test.js test/preview.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "node-cron": "^4.6.0"
+  },
+  "devDependencies": {
+    "supertest": "^7.3.2"
+  }
+}

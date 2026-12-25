@@ -17,7 +17,6 @@ export function buildPlugins ({
     emailJSRequestTemplateId, 
     emailJSVacancyTemplateId, 
     emailJSPublicKey,
-    previewSecret,
 }: BuildOptions): webpack.WebpackPluginInstance[] {
     const isProd = !isDev
 
@@ -36,7 +35,6 @@ export function buildPlugins ({
             __EMAILJS_REQUEST_TEMPLATE_ID__: JSON.stringify(emailJSRequestTemplateId),
             __EMAILJS_VACANCY_TEMPLATE_ID__: JSON.stringify(emailJSVacancyTemplateId),
             __EMAILJS_PUBLIC_KEY__: JSON.stringify(emailJSPublicKey),
-            __PREVIEW_SECRET__: JSON.stringify(previewSecret),
         }),
     ]
     
@@ -62,6 +60,7 @@ export function buildPlugins ({
     plugins.push(new CopyPlugin({
         patterns: [
             { from: 'public/robots.txt', to: 'robots.txt', },
+            { from: 'public/sitemap.xml', to: 'sitemap.xml', },
             { from: 'public/Политика конфиденциальности.pdf', to: 'Политика конфиденциальности.pdf', },
         ],
     }))

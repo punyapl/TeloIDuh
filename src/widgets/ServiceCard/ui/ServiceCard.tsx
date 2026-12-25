@@ -1,18 +1,35 @@
+import { useState } from "react";
 import Clock from "@/shared/assets/icons/Clock.svg"
 import Card from "@/shared/assets/icons/Card.svg"
 import { Icon } from "@/shared/ui/Icon";
 import { Button } from "@/shared/ui/Button";
+import type { Service } from "@/shared/api";
+import { SignUpModal } from "@/widgets/SignUpModal";
 
 interface ServiceCardProps {
-    category: string;
+    service: Service;
     index: string;
-    title: string;
-    duration: string;
-    price: string;
 }
 
+const priceFormatter = new Intl.NumberFormat("ru-RU");
+
+const formatDuration = (duration: Service["duration"]) =>
+    typeof duration === "number" && Number.isFinite(duration)
+        ? `${duration} мин`
+        : "Длительность уточняется";
+
+const formatPrice = (price: Service["price"]) =>
+    typeof price === "number" && Number.isFinite(price)
+        ? `${priceFormatter.format(price)} ₽`
+        : "Цена уточняется";
+
 export const ServiceCard = (props: ServiceCardProps) => {
-    const { category, index, title, duration, price } = props;
+    const { service, index } = props;
+    const [isSignUpOpen, setIsSignUpOpen] = useState(false);
+    const category = service.category || service.group?.name || "Прочее";
+    const title = service.name;
+    const duration = formatDuration(service.duration);
+    const price = formatPrice(service.price);
 
     return (
         <div 
@@ -42,8 +59,17 @@ export const ServiceCard = (props: ServiceCardProps) => {
                         <p className="font-lbl-card text-text-primary uppercase">{price}</p>
                     </div>
                 </div>
-                <Button theme="default" text="Записаться"/>
+                <Button
+                    theme="default"
+                    text="Записаться"
+                    onClick={() => setIsSignUpOpen(true)}
+                />
             </div>
+            <SignUpModal
+                isOpen={isSignUpOpen}
+                onClose={() => setIsSignUpOpen(false)}
+                appointmentData={service}
+            />
         </div>
     );
 }

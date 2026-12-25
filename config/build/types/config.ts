@@ -14,12 +14,12 @@ export interface BuildEnv {
     emailJSVacancyTemplateId: string;
     emailJSRequestTemplateId: string;
     emailJSServiceId: string;
-    previewSecret: string;
     ymapKey: string;
     token: string;
     mode: BuildMode;
     port: number;
     apiUrl: string;
+    apiProxyTarget?: string;
     strapiURL: string;
 }
 
@@ -28,12 +28,12 @@ export interface BuildOptions {
     paths: BuildPaths;
     isDev: boolean;
     port: number;
+    apiProxyTarget: string;
     strapiURL: string;
     ymapKey: string;
     emailJSPublicKey: string;
     emailJSVacancyTemplateId: string;
     emailJSRequestTemplateId: string;
     emailJSServiceId: string;
-    previewSecret: string;
     project: 'storybook' | 'jest' | 'main';
 }

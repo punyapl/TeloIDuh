@@ -31,7 +31,7 @@ const HeartHealthCalculatorPage = () => {
                         <Heading level={2}>Калькулятор сердечно-сосудистого здоровья</Heading>
                     </div>
                     <p className="font-p-lg text-text-primary">Насколько на самом деле здоров ваш организм? На сайте клиники «Тело и дух» можно бесплатно пройти калькулятор здоровья, построенный на концепции 
-                        <Link to="https://www.heart.org/en/healthy-living/healthy-lifestyle/lifes-essential-8" target="_blank" rel="noopener noreferrer"> <span className="font-inline-link">Life's Essential 8</span> </Link> 
+                        <Link to="https://www.heart.org/en/healthy-living/healthy-lifestyle/lifes-essential-8" target="_blank" rel="noopener noreferrer"> <span className="font-inline-link">Life&apos;s Essential 8</span> </Link>
                         от Американской ассоциации сердца (AHA).<br/>Специально для наших пациентов мы разработали уникальный калькулятор, который учитывает восемь факторов: питание, сон, физическую активность, индекс массы тела, курение, холестерин, глюкозу (HbA1c) и артериальное давление, и сводит их в один наглядный результат буквально за пару минут.
                         <br />Регистрация не нужна. Оплата тоже. Заполнили поля, нажали «Рассчитать» и получили честную картину состояния вашего здоровья и сердечно-сосудистой системы.
                         <br/>Стоит отметить: это не диагноз, а ориентир, с которым уже можно идти к врачу и обсуждать программу профилактики. Попробуйте прямо сейчас, результат может оказаться неожиданным.

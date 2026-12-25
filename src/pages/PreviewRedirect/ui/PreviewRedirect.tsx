@@ -1,26 +1,44 @@
 // pages/PreviewRedirect/PreviewRedirect.tsx
 import { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { verifyPreviewSession } from '@/shared/api';
+import { clearPreviewSession, setPreviewSession } from '@/shared/lib/preview';
 
 export const PreviewRedirect = () => {
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
 
     useEffect(() => {
-        const secret = searchParams.get('secret');
-        const path = searchParams.get('path');
-        const status = searchParams.get('status');
+        const controller = new AbortController();
+        let cancelled = false;
 
-        if (secret !== __PREVIEW_SECRET__) {
-            navigate('/', { replace: true });
-            return;
-        }
+        const openPreview = async () => {
+            const secret = searchParams.get('secret') ?? '';
+            const requestedPath = searchParams.get('path');
+            const status = searchParams.get('status');
+            const path =
+                requestedPath?.startsWith('/') && !requestedPath.startsWith('//')
+                    ? requestedPath
+                    : '/';
 
-        // сохраняем факт preview-режима, чтобы дочерние страницы
-        // знали, что нужно запрашивать draft
-        sessionStorage.setItem('previewStatus', status ?? 'published');
+            const allowed = await verifyPreviewSession(secret, controller.signal);
+            if (cancelled) return;
 
-        navigate(path ?? '/', { replace: true });
+            if (!allowed) {
+                clearPreviewSession();
+                navigate('/', { replace: true });
+                return;
+            }
+
+            setPreviewSession(secret, status);
+            navigate(path, { replace: true });
+        };
+
+        void openPreview();
+        return () => {
+            cancelled = true;
+            controller.abort();
+        };
     }, [searchParams, navigate]);
 
     return null;

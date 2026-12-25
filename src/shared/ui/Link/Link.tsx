@@ -14,6 +14,8 @@ export const Link = (props: LinkProps) => {
     const { text, href, onClick, className = '', openInNewTab = true, rel } = props
 
     return (
+        // rel всегда задаётся для target="_blank"; правило не видит значение выражения.
+        // eslint-disable-next-line react/jsx-no-target-blank
         <a
             href={href}
             onClick={onClick}

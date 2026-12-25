@@ -17,6 +17,9 @@ export const Button = (props: ButtonPropsI) => {
         iconType = 'stroke',
         theme,
         size = 'regular',
+        className,
+        disabled,
+        ...buttonProps
     } = props;
 
     const { isMobile, } = useDevice();
@@ -74,10 +77,10 @@ export const Button = (props: ButtonPropsI) => {
         }
         switch (size) {
             case 'regular':
-                sizeResult = iconType === 'stroke' || 'both' ? 'stroke-[1.33]' : null
+                sizeResult = iconType === 'stroke' || iconType === 'both' ? 'stroke-[1.33]' : null
                 break
             case 'small':
-                sizeResult = iconType === 'stroke' || 'both' ? 'stroke-1' : null
+                sizeResult = iconType === 'stroke' || iconType === 'both' ? 'stroke-1' : null
                 break
             default:
                 break
@@ -87,13 +90,12 @@ export const Button = (props: ButtonPropsI) => {
 
     return (
         <button
+            {...buttonProps}
             className={`
                 flex items-center justify-center gap-[16px] cursor-pointer group transition duration-500 rounded-[5px] uppercase
-                ${themeClass()} ${sizeClass()} ${props.className} ${props.disabled && 'opacity-30 cursor-not-allowed'}
+                ${themeClass()} ${sizeClass()} ${className ?? ''} ${disabled ? 'opacity-30 cursor-not-allowed' : ''}
             `}
-            onClick={props.onClick}
-            disabled={props.disabled}
-            role={props.role}
+            disabled={disabled}
         >
             {text}
             {

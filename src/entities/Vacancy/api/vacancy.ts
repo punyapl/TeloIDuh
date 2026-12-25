@@ -1,6 +1,7 @@
 import { buildUrl } from "@/shared/lib/buildApiUrl";
 import { VacancyItem } from "../types";
 import { isPreviewMode } from "@/shared/lib/preview/isPreviewMode";
+import { getPreviewContentBySlug } from "@/shared/api";
 
 interface VacancyListResponse {
     data: VacancyItem[];
@@ -42,11 +43,14 @@ export const getVacancies = async (
 };
 
 export const getVacancyBySlug = async (slug: string): Promise<VacancyItem | null> => {
+    if (isPreviewMode()) {
+        return getPreviewContentBySlug<VacancyItem>('vacancies', slug);
+    }
+
     const res = await fetch(
         buildUrl('/api/vacancies', {
             'filters[slug][$eq]': slug,
             populate: '*',
-            ...(isPreviewMode() && { status: 'draft' }),
         })
     );
     const json = await res.json();

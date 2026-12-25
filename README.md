@@ -1,7 +1,7 @@
 # Тело и дух — сайт клиники
 
 Фронтенд сайта клиники превентивной медицины «Тело и дух» ([teloiduh.ru](https://teloiduh.ru)).
-SPA на React: новости, акции, специалисты, вакансии и документы приходят из Strapi, формы отправляются через EmailJS.
+SPA на React: новости, акции, вакансии и документы приходят из Strapi, услуги и специалисты — из серверного прокси МИС, формы отправляются через EmailJS.
 
 ## Стек
 
@@ -27,6 +27,22 @@ npm start
 
 Флаг `--legacy-peer-deps` обязателен: без него установка падает из-за конфликта peer-зависимостей (`react-text-mask`).
 
+### Локальная разработка с МИС
+
+Запросы фронта к врачам и услугам идут на относительный `/api`. В dev-режиме webpack-dev-server проксирует их на backend, по умолчанию — на `http://localhost:3001`. Backend по умолчанию тоже слушает порт 3000, поэтому для совместного запуска укажите ему другой порт.
+
+```bash
+cd backend
+npm ci
+# заполнить backend/.env по backend/.env.example; PORT=3001
+npm start
+
+# в корне TeloIDuh
+npm start
+```
+
+Если backend работает по другому адресу, задайте `DEV_API_PROXY_TARGET` в `.env` фронта или в окружении процесса, из которого запускается `npm start`. Переменная нужна только webpack-dev-server и не попадает в клиентский бандл.
+
 ## Переменные окружения
 
 Файл `.env` в корне проекта (в git не попадает):
@@ -46,11 +62,15 @@ emailJSPublicKey=
 
 # Секрет для предпросмотра черновиков из Strapi
 previewSecret=
+
+# Только для dev-сервера: адрес backend для относительного /api
+DEV_API_PROXY_TARGET=http://localhost:3001
 ```
 
-- Значения подставляются в бандл **во время сборки**. После изменения `.env` нужно перезапустить dev-сервер или пересобрать проект.
-- Всё перечисленное видно в браузере. Приватные ключи и токены сюда класть нельзя.
-- Системные переменные окружения не читаются: только `.env` или флаги `--env`, например `npm run build:prod -- --env strapiURL=https://api.example.com`.
+- Значения Strapi, карт, EmailJS и предпросмотра подставляются в бандл **во время сборки**. После изменения `.env` нужно перезапустить dev-сервер или пересобрать проект.
+- Всё, что подставляется в бандл, видно в браузере. Приватные ключи и токены сюда класть нельзя.
+- `DEV_API_PROXY_TARGET` читается только конфигом dev-сервера и не подставляется в бандл. Помимо `.env`, для неё читается одноимённая системная переменная окружения.
+- Остальные системные переменные окружения не читаются: только `.env` или флаги `--env`, например `npm run build:prod -- --env strapiURL=https://api.example.com`.
 
 Переменные шаблонов EmailJS:
 
@@ -109,6 +129,7 @@ src/
 | `/` | главная |
 | `/services` | услуги |
 | `/specialists` | специалисты |
+| `/specialists/:id` | врач по id МИС; старый `/specialists/:slug` перенаправляется сюда |
 | `/promo`, `/promo/:slug` | акции |
 | `/news`, `/news/:slug` | новости |
 | `/vacancies`, `/vacancy/:slug` | вакансии |
@@ -125,19 +146,29 @@ src/
 
 ### Откуда берётся контент
 
-**Из Strapi** (бэкенд в этот репозиторий не входит). Запросы лежат в `src/entities/*/api/`:
+**Из прокси МИС** — относительный `/api` на том же домене. Клиент и DTO лежат в `src/shared/api/`. Прокси находится в `backend/`:
+
+| Данные | Эндпоинт прокси | Источник |
+|---|---|---|
+| Услуги | `/api/getCachedServices` | часовой JSON-кеш услуг МИС |
+| Группы и подгруппы услуг | `/api/getGroupsStructure` | структура того же кеша |
+| Врачи | `/api/specialists`, `/api/specialists/:id` | слияние МИС и Strapi по `misId` |
+
+Список врачей приходит в едином DTO прокси. Врач без карточки Strapi отдаётся с `incomplete: true`; врач без записи в МИС не отдаётся. Черновики Strapi в публичный список прокси не попадают.
+
+**Из Strapi** (CMS в этот репозиторий не входит). Запросы лежат в `src/entities/*/api/`:
 
 | Данные | Эндпоинт |
 |---|---|
 | Новости | `/api/news-articles` |
 | Акции | `/api/promotions` |
-| Специалисты | `/api/specialists` |
+| Черновики специалистов (только режим предпросмотра) | `/api/specialists?status=draft` |
 | Вакансии | `/api/vacancies` |
 | Документы | `/api/document-groups` |
 
 Strapi должен разрешать публичное чтение этих коллекций и CORS с домена сайта.
 
-**Из кода** (`src/shared/const/`): услуги (`mockServices.ts`), направления (`mockDirections.ts`), FAQ, полезные материалы, контролирующие организации.
+**Из кода** (`src/shared/const/`): направления (`mockDirections.ts`), короткие описания групп услуг (`serviceGroupDescriptions.ts`, по id группы; без записи описание не показывается), FAQ, полезные материалы, контролирующие организации.
 
 **Захардкожено:**
 
@@ -152,7 +183,7 @@ Strapi должен разрешать публичное чтение этих 
 /preview?secret=<previewSecret>&path=/news/<slug>&status=draft
 ```
 
-Режим сохраняется в `sessionStorage` до закрытия вкладки.
+Режим сохраняется в `sessionStorage` до закрытия вкладки. Для специалистов предпросмотр по-прежнему читает черновики из Strapi: старый slug находит черновик по `misId` и перенаправляет на `/specialists/:id`, где страница загружает его из Strapi. Публичный список и остальные страницы врачей работают через прокси МИС.
 
 ### Cookie и аналитика
 
@@ -160,13 +191,13 @@ Strapi должен разрешать публичное чтение этих 
 
 ## Запуск на сервере
 
-Результат сборки статический, Node.js на сервере для раздачи не нужен.
+Фронтенд после сборки статический. Для относительного `/api` нужен запущенный backend МИС и reverse proxy на том же домене, что и сайт.
 
 ```bash
 npm ci --legacy-peer-deps
 npm run build:prod
 # часть файлов из public/ сборка пока не копирует
-cp public/{sitemap.xml,og-image.png,favicon.ico,apple-touch-icon.png,placeholder.png,yandex_a5eb99e5fc7b60f4.html} build/
+cp public/{og-image.png,favicon.ico,apple-touch-icon.png,placeholder.png,yandex_a5eb99e5fc7b60f4.html} build/
 ```
 
 Содержимое `build/` нужно выложить в корень сайта. Пример конфига nginx:
@@ -178,6 +209,16 @@ server {
     root /var/www/teloiduh;
     index index.html;
 
+    # Прокси МИС: фронт всегда ходит на same-origin /api.
+    # Порт и адрес backend выберите по фактическому размещению.
+    location /api/ {
+        proxy_pass http://127.0.0.1:3001;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
     # SPA: все неизвестные пути отдаём в index.html
     location / {
         try_files $uri $uri/ /index.html;
@@ -187,9 +228,11 @@ server {
 
 HTTPS настраивается отдельно, например через certbot. Сайт рассчитан на корень домена (`publicPath: '/'`).
 
+Адрес backend МИС и его токен не попадают во фронтенд. `ORIGIN_WHITELIST` backend должен содержать origin сайта. Страницы врачей в `public/sitemap.xml` перечислены по id МИС из текущего справочника; при изменении состава врачей sitemap нужно обновить.
+
 ## Известные проблемы
 
-- `build/` не получает `sitemap.xml`, `og-image.png`, `placeholder.png` и другие файлы из `public/`. Решение: добавить их в `CopyPlugin` (`config/build/buildPlugins.ts`).
+- `build/` не получает `og-image.png`, `placeholder.png` и другие файлы из `public/` (кроме `robots.txt` и `sitemap.xml`). Решение: добавить их в `CopyPlugin` (`config/build/buildPlugins.ts`).
 - Там же указан `public/Политика конфиденциальности.pdf`, которого нет в репозитории.
 - `lint:ts` не запускается: ESLint 9 не читает `.eslintrc.json` без миграции на flat config.
 - `lint:css` не запускается: `stylelint` и его конфиги не установлены в зависимостях проекта.

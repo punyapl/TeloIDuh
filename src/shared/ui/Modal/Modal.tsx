@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useRef, } from 'react'
+import ArrowLeft from '@/shared/assets/icons/ArrowLeft.svg'
 import XMark from '@/shared/assets/icons/XMark.svg'
 import { useDevice, } from '@/shared/hooks/useDevice'
 import { Icon, } from '../Icon'
@@ -6,6 +7,7 @@ import { Icon, } from '../Icon'
 export type ModalProps = {
     isOpen: boolean;
     onClose: () => void;
+    onBackButtonClick?: () => void;
     title?: string;
     children: ReactNode;
     closeOnOutsideClick?: boolean;
@@ -16,6 +18,7 @@ export const Modal = (props: ModalProps) => {
     const {
         isOpen,
         onClose,
+        onBackButtonClick,
         title,
         children,
         closeOnOutsideClick = true,
@@ -78,17 +81,38 @@ export const Modal = (props: ModalProps) => {
                     flex-col gap-[16px]`
                 }
             >
-                <div className={`flex ${title ? 'justify-between' : 'justify-end'} items-center`}>
-                    <h3 className="font-h3 text-heading">{title}</h3>
-                    <Icon
-                        Svg={XMark}
-                        width={isMobile ? 25 : 30}
-                        height={isMobile ? 25 : 30}
-                        className="stroke-2 stroke-text-primary"
-                        onClickCapture={() => onClose()}
-                    />
+                <div className="flex items-center gap-[12px]">
+                    {onBackButtonClick && (
+                        <button
+                            type="button"
+                            onClick={onBackButtonClick}
+                            aria-label="Назад"
+                            className="flex shrink-0 items-center justify-center cursor-pointer rounded-[5px] focus-visible:outline-2 focus-visible:outline-accent"
+                        >
+                            <Icon
+                                Svg={ArrowLeft}
+                                width={isMobile ? 22 : 28}
+                                height={isMobile ? 22 : 28}
+                                className="stroke-text-primary"
+                            />
+                        </button>
+                    )}
+                    <h3 className="min-w-0 flex-1 font-h4 text-heading break-words">{title}</h3>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label="Закрыть"
+                        className="flex shrink-0 items-center justify-center cursor-pointer rounded-[5px] focus-visible:outline-2 focus-visible:outline-accent"
+                    >
+                        <Icon
+                            Svg={XMark}
+                            width={isMobile ? 25 : 30}
+                            height={isMobile ? 25 : 30}
+                            className="stroke-2 stroke-text-primary"
+                        />
+                    </button>
                 </div>
-                <div className="pr-2 overflow-y-auto scrollbar-primary max-h-[calc(90vh-7rem)]">
+                <div className="pr-2 pb-2 overflow-y-auto scrollbar-primary max-h-[calc(90vh-7rem)]">
                     {children}
                 </div>
             </div>

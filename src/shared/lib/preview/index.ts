@@ -1,1 +1,6 @@
-export { isPreviewMode } from './isPreviewMode'
+export {
+    clearPreviewSession,
+    getPreviewSecret,
+    isPreviewMode,
+    setPreviewSession,
+} from './isPreviewMode'

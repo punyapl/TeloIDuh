@@ -12,10 +12,12 @@ import { Icon } from '@/shared/ui/Icon';
 import { Section } from '@/shared/ui/Section';
 import { createPortal } from 'react-dom';
 import { AccessibilityButton } from '@/features/accessibility';
+import { SignUpModal } from '@/widgets/SignUpModal';
 
 export const Header = () => {
     const [isScrolled, setIsScrolled] = useState(false);
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [isSignUpOpen, setIsSignUpOpen] = useState(false);
     const { isMobile, isDesktop } = useDevice();
 
     const isHomePage = window.location.pathname === '/';
@@ -28,8 +30,12 @@ export const Header = () => {
 
     // Закрываем мобильное меню при переходе на десктоп
     useEffect(() => {
-        if (isDesktop) setSidebarOpen(false);
-    }, [isDesktop]);
+        const handleResize = () => {
+            if (window.innerWidth >= 1280) setSidebarOpen(false);
+        };
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+    }, []);
 
     // Блокируем скролл при открытом мобильном меню
     useEffect(() => {
@@ -82,15 +88,14 @@ export const Header = () => {
 
                     {/* Правая часть */}
                     <div className="flex items-center gap-4 shrink-0">
-                        {/* {isDesktop && (
+                        {isDesktop && (
                             <Button
                                 theme="default"
                                 size="small"
                                 text="Записаться"
-                                onClick={() => {}}
+                                onClick={() => setIsSignUpOpen(true)}
                             />
-                        )} 
-                        */}
+                        )}
                         <Link to="https://t.me/tidclinic" target="_blank" rel="noopener noreferrer" aria-label="Telegram-канал клиники">
                             <Button theme='default' icon={PaperPlane} size='small'/>
                         </Link>
@@ -156,20 +161,25 @@ export const Header = () => {
                                 className="flex-col items-start gap-[30px]"
                                 role="navigation"
                             />
-                            {/* <Button
+                            <Button
                                 theme="default"
                                 size="regular"
                                 text="Записаться"
                                 className="w-full"
                                 onClick={() => {
                                     setSidebarOpen(false);
+                                    setIsSignUpOpen(true);
                                 }}
-                            /> */}
+                            />
                         </nav>
                     </div>
                 </>,
                 document.body
             )}
+            <SignUpModal
+                isOpen={isSignUpOpen}
+                onClose={() => setIsSignUpOpen(false)}
+            />
         </>
     );
 };
