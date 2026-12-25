@@ -51,7 +51,7 @@ export const PromotionArticleContent = (props: PromotionArticleContentProps) => 
                         <div className="flex flex-col gap-[16px] w-full">
                             {
                                 article.conditions.map((condition, i) => (
-                                    <div className="flex gap-[10px] w-full items-center">
+                                    <div key={`${condition}-${i}`} className="flex gap-[10px] w-full items-center">
                                         <div className="flex items-center justify-between p-[5px] w-[24px] h-[24px] rounded-full bg-background-secondary aspect-square">
                                             <Icon Svg={Checkmark} width={14} height={14} className="stroke-accent" />
                                         </div>

@@ -30,4 +30,3 @@ declare const __EMAILJS_SERVICE_ID__: string
 declare const __EMAILJS_REQUEST_TEMPLATE_ID__: string
 declare const __EMAILJS_VACANCY_TEMPLATE_ID__: string
 declare const __EMAILJS_PUBLIC_KEY__: string
-declare const __PREVIEW_SECRET__: string

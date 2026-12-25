@@ -1,13 +1,13 @@
 @use "reset";
-@use "../../shared/styles/fonts/fonts.scss";
+@use "../../shared/styles/fonts/fonts";
 
 :root {
     font-size: 18px;
 }
 
 .app {
-    font-family: "Inter", Arial, sans-serif;
-    text-rendering: optimizeLegibility;
+    font-family: Inter, Arial, sans-serif;
+    text-rendering: optimizelegibility;
 }
 
 input, textarea {outline:none;}

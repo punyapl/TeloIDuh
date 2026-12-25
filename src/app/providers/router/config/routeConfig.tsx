@@ -60,7 +60,7 @@ export const routeConfig: Record<AppRoutes, RouteObject> = {
         errorElement: <RouteErrorBoundary />,
     },
     [AppRoutes.SPECIALIST]: {
-        path: getRouteSpecialist(':slug'),
+        path: getRouteSpecialist(':id'),
         element: <SpecialistPage />,
         errorElement: <RouteErrorBoundary />,
     },

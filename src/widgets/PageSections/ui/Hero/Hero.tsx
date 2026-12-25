@@ -33,7 +33,7 @@ export const Hero = () => {
                     loop
                     playsInline
                     disablePictureInPicture
-                    x-webkit-airplay="deny"
+                    {...{ 'x-webkit-airplay': 'deny' }}
                     className="w-screen max-w-[1920px] relative object-cover max-h-screen max-md:h-screen"
                 />
             {/* </div> */}

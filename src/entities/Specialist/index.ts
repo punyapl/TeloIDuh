@@ -1,2 +1,2 @@
 export { specialistApi } from './api/specialist';
-export type { Specialist, Accreditation, Specialty, StrapiMedia, StrapiCollectionResponse, StrapiSingleResponse } from './types';
+export type { Accreditation, Specialist, SpecialistDocument } from './types';

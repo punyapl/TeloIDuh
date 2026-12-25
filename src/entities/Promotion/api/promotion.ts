@@ -1,6 +1,7 @@
 import { buildUrl } from "@/shared/lib/buildApiUrl";
 import { PromotionItem } from "../types";
 import { isPreviewMode } from "@/shared/lib/preview";
+import { getPreviewContentBySlug } from "@/shared/api";
 
 interface PromotionListResponse {
     data: PromotionItem[];
@@ -43,11 +44,14 @@ export const getPromotions = async (
 };
 
 export const getPromotionBySlug = async (slug: string): Promise<PromotionItem | null> => {
+    if (isPreviewMode()) {
+        return getPreviewContentBySlug<PromotionItem>('promotions', slug);
+    }
+
     const res = await fetch(
         buildUrl('/api/promotions', {
             'filters[slug][$eq]': slug,
             populate: '*',
-            ...(isPreviewMode() && { status: 'draft' }),
         })
     );
     const json = await res.json();

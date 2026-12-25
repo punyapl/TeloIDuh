@@ -18,13 +18,18 @@ export default (env: BuildEnv): Configuration => {
 	const mode = env.mode || "development"
 	const PORT = env.port || 3000
 	const isDev = mode === "development"
-    const strapiURL = env?.strapiURL ?? config().parsed?.strapiURL ?? ''
-    const ymapKey = env?.ymapKey ?? config().parsed?.ymapKey ?? ''
-    const emailJSServiceId = env?.emailJSServiceId ?? config().parsed?.emailJSServiceId ?? ''
-    const emailJSRequestTemplateId = env?.emailJSRequestTemplateId ?? config().parsed?.emailJSRequestTemplateId ?? ''
-    const emailJSVacancyTemplateId = env?.emailJSVacancyTemplateId ?? config().parsed?.emailJSVacancyTemplateId ?? ''
-    const emailJSPublicKey = env?.emailJSPublicKey ?? config().parsed?.emailJSPublicKey ?? ''
-    const previewSecret = env?.previewSecret ?? config().parsed?.previewSecret ?? ''
+    const envConfig = config().parsed ?? {}
+    const strapiURL = env?.strapiURL ?? envConfig.strapiURL ?? ''
+    const ymapKey = env?.ymapKey ?? envConfig.ymapKey ?? ''
+    const emailJSServiceId = env?.emailJSServiceId ?? envConfig.emailJSServiceId ?? ''
+    const emailJSRequestTemplateId = env?.emailJSRequestTemplateId ?? envConfig.emailJSRequestTemplateId ?? ''
+    const emailJSVacancyTemplateId = env?.emailJSVacancyTemplateId ?? envConfig.emailJSVacancyTemplateId ?? ''
+    const emailJSPublicKey = env?.emailJSPublicKey ?? envConfig.emailJSPublicKey ?? ''
+    const apiProxyTarget = env?.apiProxyTarget ?? (
+        process.env.DEV_API_PROXY_TARGET?.trim()
+        || envConfig.DEV_API_PROXY_TARGET
+        || 'http://localhost:3001'
+    )
 
 	return buildWebpackConfig({
         mode,
@@ -36,7 +41,7 @@ export default (env: BuildEnv): Configuration => {
         emailJSRequestTemplateId,
         emailJSVacancyTemplateId,
         emailJSPublicKey,
-        previewSecret,
+        apiProxyTarget,
         port: PORT,
         project: 'main',
     })

@@ -6,12 +6,10 @@
   z-index: 9999;
   background: white;
   border-bottom: 2px solid #e5e7eb;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 10%);
   animation: slideDown 0.3s ease-out;
-
   max-height: 90vh;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: hidden auto;
 }
 
 @keyframes slideDown {
@@ -86,7 +84,7 @@
   padding: 0.5rem 0;
   padding-bottom: 1rem;
 
-  @media (max-width: 768px) {
+  @media (width <= 768px) {
     grid-template-columns: 1fr;
   }
 }
@@ -161,7 +159,7 @@
     background: white;
     color: black;
     border-color: black;
-    box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 0 0 3px rgb(0 0 0 / 10%);
   }
 }
 
@@ -178,7 +176,7 @@
     background: black;
     color: white;
     border-color: white;
-    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.3);
+    box-shadow: 0 0 0 3px rgb(255 255 255 / 30%);
   }
 }
 
@@ -195,7 +193,7 @@
     background: #dbeafe;
     color: #1e40af;
     border-color: #1e40af;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    box-shadow: 0 0 0 3px rgb(59 130 246 / 20%);
   }
 }
 
@@ -215,7 +213,7 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .container {
     padding: 0.75rem;
   }

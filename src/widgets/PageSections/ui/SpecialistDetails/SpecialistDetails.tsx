@@ -1,24 +1,25 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router";
+import { useNavigate, useParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { specialistApi } from "@/entities/Specialist";
-import type { Accreditation, Specialist, StrapiMedia } from "@/entities/Specialist";
+import type { Accreditation, Specialist, SpecialistDocument } from "@/entities/Specialist";
 import doctorPlaceholder from "@/shared/assets/images/doctorPlaceholder.jpg";
 import { getRouteSpecialist, getRouteSpecialists } from "@/shared/const/router";
 import { formatDate } from "@/shared/lib/dateFormatter";
-import { getStrapiMediaUrl } from "@/shared/lib/getStrapiMediaUrl";
+import { Button } from "@/shared/ui/Button";
 import { Heading } from "@/shared/ui/Heading";
 import { Link } from "@/shared/ui/Link";
 import { Loader } from "@/shared/ui/Loader";
 import { MarkdownRenderer } from "@/shared/ui/MarkdownRenderer";
 import { Section } from "@/shared/ui/Section";
+import { SignUpModal } from "@/widgets/SignUpModal";
 
 const FALLBACK_TEXT = "Информация уточняется";
 
 const hasText = (value?: string | null): value is string =>
     typeof value === "string" && value.trim().length > 0;
 
-const getAccreditationTypeLabel = (type: Accreditation["type"]) => {
+const getAccreditationTypeLabel = (type?: Accreditation["type"]) => {
     switch (type) {
         case "accreditation":
             return "Аккредитация";
@@ -31,77 +32,114 @@ const getAccreditationTypeLabel = (type: Accreditation["type"]) => {
 
 const isValidDate = (value: string) => !Number.isNaN(Date.parse(value));
 
-const formatValidUntil = (value: string) => {
+const formatValidUntil = (value?: string) => {
+    if (!hasText(value)) return FALLBACK_TEXT;
     if (!isValidDate(value)) return value;
     return formatDate(value, "DD.MM.YYYY");
 };
 
-const isPdf = (document: StrapiMedia) => {
-    if (document.mime === "application/pdf") return true;
-    if (document.ext?.toLowerCase() === ".pdf") return true;
-    return /\.pdf(\?|$)/i.test(document.url);
-};
+const isPdf = (document: SpecialistDocument) => /\.pdf(\?|#|$)/i.test(document.url);
+
+type LoadStatus = "loading" | "success" | "notFound" | "error";
 
 interface SpecialistLoadState {
-    slug?: string;
+    id?: string;
+    status: LoadStatus;
     specialist: Specialist | null;
-    isError: boolean;
 }
 
 export const SpecialistDetails = () => {
-    const { slug } = useParams<{ slug: string }>();
+    const { id } = useParams<{ id: string }>();
+    const navigate = useNavigate();
+    const [isSignUpOpen, setIsSignUpOpen] = useState(false);
     const [loadState, setLoadState] = useState<SpecialistLoadState>({
+        status: "loading",
         specialist: null,
-        isError: false,
     });
 
     useEffect(() => {
-        if (!slug) return;
+        if (!id) return;
 
         let cancelled = false;
-        specialistApi.getSpecialistBySlug(slug)
-            .then((data) => {
+
+        const loadSpecialist = async () => {
+            try {
+                if (/^\d+$/.test(id)) {
+                    const specialist = await specialistApi.getSpecialistById(id);
+                    if (cancelled) return;
+                    setLoadState({
+                        id,
+                        status: specialist ? "success" : "notFound",
+                        specialist,
+                    });
+                    return;
+                }
+
+                const specialist = await specialistApi.getSpecialistBySlug(id);
                 if (cancelled) return;
-                setLoadState({ slug, specialist: data, isError: false });
-            })
-            .catch(() => {
-                if (cancelled) return;
-                setLoadState({ slug, specialist: null, isError: true });
-            });
+                if (!specialist) {
+                    setLoadState({ id, status: "notFound", specialist: null });
+                    return;
+                }
+
+                navigate(getRouteSpecialist(specialist.id), { replace: true });
+            } catch {
+                if (!cancelled) {
+                    setLoadState({ id, status: "error", specialist: null });
+                }
+            }
+        };
+
+        void loadSpecialist();
 
         return () => {
             cancelled = true;
         };
-    }, [slug]);
+    }, [id, navigate]);
 
-    const isLoading = Boolean(slug) && loadState.slug !== slug;
-    const { specialist, isError } = loadState;
+    const isLoading = Boolean(id) &&
+        (loadState.id !== id || loadState.status === "loading");
+    const hasCurrentState = Boolean(id) && loadState.id === id;
 
     if (isLoading) {
         return <div className="w-full h-full flex justify-center items-center"><Loader /></div>;
     }
 
-    if (isError) {
+    if (hasCurrentState && loadState.status === "error") {
         return (
-            <div className="w-full h-full flex justify-center items-center py-[100px] px-[24px]">
-                <p className="font-p-md text-text-secondary text-center">
-                    Не удалось загрузить информацию о враче. Попробуйте обновить страницу позже.
-                </p>
-            </div>
+            <>
+                <Helmet>
+                    <title>Ошибка загрузки | Специалисты | Тело и дух</title>
+                    <meta name="robots" content="noindex" />
+                </Helmet>
+                <div className="w-full h-full flex justify-center items-center py-[100px] px-[24px]">
+                    <p className="font-p-md text-text-secondary text-center">
+                        Не удалось загрузить информацию о враче. Попробуйте обновить страницу позже.
+                    </p>
+                </div>
+            </>
         );
     }
+
+    const specialist = hasCurrentState && loadState.status === "success"
+        ? loadState.specialist
+        : null;
 
     if (!specialist) {
         return (
-            <div className="w-full h-full flex justify-center items-center py-[100px] px-[24px]">
-                <p className="font-p-md text-text-secondary text-center">Врач не найден</p>
-            </div>
+            <>
+                <Helmet>
+                    <title>Врач не найден | Специалисты | Тело и дух</title>
+                    <meta name="robots" content="noindex" />
+                </Helmet>
+                <div className="w-full h-full flex justify-center items-center py-[100px] px-[24px]">
+                    <p className="font-p-md text-text-secondary text-center">Врач не найден</p>
+                </div>
+            </>
         );
     }
 
-    const specialtyNames = (specialist.specialties ?? [])
-        .map((specialty) => specialty.name)
-        .filter((name) => hasText(name));
+    const specialtyNames = (specialist.specialties ?? []).filter(hasText);
     const position = hasText(specialist.position) ? specialist.position : null;
     const education = hasText(specialist.education) ? specialist.education : null;
     const about = hasText(specialist.about) ? specialist.about : null;
@@ -118,7 +156,7 @@ export const SpecialistDetails = () => {
     ]
         .filter(Boolean)
         .join(" — ");
-    const canonical = `${window.location.origin}${getRouteSpecialist(specialist.slug)}`;
+    const canonical = `${window.location.origin}${getRouteSpecialist(specialist.id)}`;
 
     return (
         <>
@@ -148,7 +186,7 @@ export const SpecialistDetails = () => {
                 <div className="flex flex-col xl:flex-row gap-[40px] max-md:gap-[20px]">
                     <div className="w-full xl:w-[500px] h-[600px] max-md:h-[360px] overflow-hidden bg-background-secondary rounded-[5px] shrink-0">
                         <img
-                            src={getStrapiMediaUrl(specialist.photo ?? undefined, doctorPlaceholder)}
+                            src={specialist.photo || doctorPlaceholder}
                             alt={specialist.fullName}
                             className="w-full h-full object-cover object-top"
                         />
@@ -156,6 +194,22 @@ export const SpecialistDetails = () => {
 
                     <div className="flex flex-col gap-[24px] grow">
                         <Heading level={1} subtitle="Специалист клиники">{specialist.fullName}</Heading>
+
+                        <Button
+                            theme="default"
+                            text="Записаться"
+                            onClick={() => setIsSignUpOpen(true)}
+                            className="self-start"
+                        />
+
+                        {specialist.incomplete && (
+                            <p
+                                role="status"
+                                className="self-start rounded-[5px] bg-background-secondary px-[16px] py-[12px] font-p-sm text-text-secondary"
+                            >
+                                Данные заполняются. Запись к врачу доступна.
+                            </p>
+                        )}
 
                         <div className="flex flex-col gap-[8px]">
                             <p className="font-lbl text-accent uppercase">Должность</p>
@@ -250,9 +304,7 @@ export const SpecialistDetails = () => {
                                         {hasText(accreditation.specialty) ? accreditation.specialty : FALLBACK_TEXT}
                                     </span>
                                     <span className="font-p-sm text-text-secondary">
-                                        Действует до: {hasText(accreditation.validUntil)
-                                            ? formatValidUntil(accreditation.validUntil)
-                                            : FALLBACK_TEXT}
+                                        Действует до: {formatValidUntil(accreditation.validUntil)}
                                     </span>
                                 </li>
                             ))}
@@ -273,14 +325,14 @@ export const SpecialistDetails = () => {
                     <div className="flex flex-col gap-[16px]">
                         <h2 className="font-h2 text-heading uppercase">Документы</h2>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-[24px] max-md:gap-[12px]">
-                            {documents.map((doc) => {
-                                const documentUrl = getStrapiMediaUrl(doc, "");
+                            {documents.map((doc, index) => {
+                                const documentUrl = doc.url;
                                 const documentName = doc.name || "Документ врача";
 
                                 if (isPdf(doc)) {
                                     return (
                                         <a
-                                            key={doc.id}
+                                            key={`${documentUrl}-${index}`}
                                             href={documentUrl}
                                             target="_blank"
                                             rel="noopener noreferrer"
@@ -294,7 +346,7 @@ export const SpecialistDetails = () => {
 
                                 return (
                                     <a
-                                        key={doc.id}
+                                        key={`${documentUrl}-${index}`}
                                         href={documentUrl}
                                         target="_blank"
                                         rel="noopener noreferrer"
@@ -302,7 +354,7 @@ export const SpecialistDetails = () => {
                                     >
                                         <img
                                             src={documentUrl}
-                                            alt={doc.alternativeText || documentName}
+                                            alt={documentName}
                                             className="w-full h-[200px] object-cover"
                                             loading="lazy"
                                         />
@@ -313,6 +365,12 @@ export const SpecialistDetails = () => {
                     </div>
                 </Section>
             )}
+
+            <SignUpModal
+                isOpen={isSignUpOpen}
+                onClose={() => setIsSignUpOpen(false)}
+                specialistData={specialist}
+            />
         </>
     );
 };
