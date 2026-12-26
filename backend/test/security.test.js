@@ -45,6 +45,8 @@ describe('конфигурация окружения', () => {
   it('нормализует URL и origins, подставляет порт по умолчанию', () => {
     const config = loadConfig(baseEnv());
     assert.equal(config.port, 3100);
+    assert.equal(config.host, '127.0.0.1');
+    assert.equal(loadConfig({ ...baseEnv(), HOST: '0.0.0.0' }).host, '0.0.0.0');
     assert.equal(config.misApiBaseUrl, MIS_BASE_URL);
     assert.deepEqual(config.originWhitelist, [ORIGIN, 'https://www.site.example']);
     assert.equal(config.strapiUrl, 'https://strapi.example');
@@ -156,6 +158,26 @@ describe('CORS', () => {
     assert.equal(denied.status, 403);
     assert.equal(denied.headers['access-control-allow-origin'], undefined);
   });
+
+  it('разрешает preflight предпросмотра с X-Preview-Secret для исходного сайта', async () => {
+    const app = makeSecurityApp();
+    const response = await request(app)
+      .options('/api/preview/session')
+      .set('Origin', ORIGIN)
+      .set('Access-Control-Request-Method', 'GET')
+      .set('Access-Control-Request-Headers', 'x-preview-secret');
+
+    assert.equal(response.status, 204);
+    assert.equal(response.headers['access-control-allow-origin'], ORIGIN);
+    const allowedHeaders = String(
+      response.headers['access-control-allow-headers'],
+    )
+      .toLowerCase()
+      .split(',')
+      .map((header) => header.trim());
+    assert.ok(allowedHeaders.includes('x-preview-secret'));
+    assert.ok(allowedHeaders.includes('content-type'));
+  });
 });
 
 describe('rate limit и ограничение тела', () => {
@@ -178,6 +200,31 @@ describe('rate limit и ограничение тела', () => {
       error: { type: 'rate_limited', message: 'Too many requests' },
     });
     assert.ok(limited.headers.ratelimit);
+  });
+
+  it('различает клиентов по X-Forwarded-For, полученному от loopback-прокси', async () => {
+    const app = makeSecurityApp({
+      rateLimits: {
+        general: { windowMs: 60_000, limit: 2 },
+        sensitive: { windowMs: 60_000, limit: 100 },
+      },
+    });
+    const fromFirstClient = () =>
+      request(app)
+        .get('/api/getGroupsStructure')
+        .set('X-Forwarded-For', '203.0.113.10');
+
+    for (let index = 0; index < 2; index += 1) {
+      assert.equal((await fromFirstClient()).status, 200);
+    }
+    const limited = await fromFirstClient();
+    assert.equal(limited.status, 429);
+    assert.equal(limited.body.error.type, 'rate_limited');
+
+    const fromSecondClient = await request(app)
+      .get('/api/getGroupsStructure')
+      .set('X-Forwarded-For', '203.0.113.11');
+    assert.equal(fromSecondClient.status, 200);
   });
 
   it('применяет более строгий общий для этих путей лимит к /api/create', async () => {

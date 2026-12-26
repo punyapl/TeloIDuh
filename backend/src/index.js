@@ -115,8 +115,8 @@ function main() {
     }
   }
 
-  const server = app.listen(config.port, () => {
-    console.log(`TeloIDuh backend слушает порт ${config.port}`);
+  const server = app.listen(config.port, config.host, () => {
+    console.log(`TeloIDuh backend слушает ${config.host}:${config.port}`);
   });
 
   const cacheTask = cron.schedule(

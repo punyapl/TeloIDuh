@@ -38,6 +38,9 @@ export function createApp({
 
   const app = express();
   app.disable('x-powered-by');
+  // Backend доступен только через nginx на этом же хосте: доверяем его
+  // X-Forwarded-For, но не заголовкам от внешних клиентов.
+  app.set('trust proxy', 'loopback');
   if (logger) app.use(createRequestLogger({ logger }));
 
   const security = createSecurity({
