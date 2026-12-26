@@ -68,6 +68,7 @@ function makeStrapi(overrides = {}) {
     photo: { url: '/uploads/ivanov-strapi.jpg' },
     specialties: [{ id: 10, name: 'Кардиология', slug: 'kardiologiya' }],
     education: '<p>Диплом врача</p>',
+    about: '**О враче**\n\nКратко о практике',
     accreditations: [
       {
         id: 1,
@@ -100,6 +101,7 @@ function defaultStrapiRecords() {
       photo: null,
       specialties: [],
       education: '',
+      about: null,
       accreditations: [],
       workSchedule: '',
       receptionHours: '',
@@ -287,6 +289,7 @@ describe('слияние врачей МИС и Strapi', () => {
       photo: 'https://strapi.example/uploads/ivanov-strapi.jpg',
       specialties: ['Кардиология'],
       education: '<p>Диплом врача</p>',
+      about: '**О враче**\n\nКратко о практике',
       accreditations: [
         {
           type: 'accreditation',
@@ -310,6 +313,7 @@ describe('слияние врачей МИС и Strapi', () => {
     assert.deepEqual(merged[1].specialties, ['Хирург']);
     assert.equal(merged[1].position, '');
     assert.equal(merged[1].education, '');
+    assert.equal(merged[1].about, null);
     assert.deepEqual(merged[1].accreditations, []);
     assert.equal(merged[1].workSchedule, '');
     assert.equal(merged[1].receptionHours, '');
@@ -331,6 +335,7 @@ describe('слияние врачей МИС и Strapi', () => {
       photo: 'https://mis.example/uploads/sidorova.jpg',
       specialties: ['Невролог'],
       education: '',
+      about: null,
       accreditations: [],
       workSchedule: '',
       receptionHours: '',
@@ -339,6 +344,25 @@ describe('слияние врачей МИС и Strapi', () => {
     });
     assert.equal(merged.some((specialist) => specialist.id === 999), false);
     assert.equal(merged.some((specialist) => specialist.fullName === 'Только Strapi'), false);
+  });
+
+  it('переносит необязательное about из Strapi и не включает его в incomplete', () => {
+    const withAbout = makeStrapi({ about: '**О враче**\n\nТекст' });
+    const withoutAbout = makeStrapi({ misId: '2', about: null });
+
+    const withAboutMerged = mergeSpecialists([rawMis[0]], [withAbout], {
+      misBaseUrl: MIS_BASE_URL,
+      strapiBaseUrl: STRAPI_BASE_URL,
+    });
+    assert.equal(withAboutMerged[0].about, '**О враче**\n\nТекст');
+    assert.equal(withAboutMerged[0].incomplete, false);
+
+    const withoutAboutMerged = mergeSpecialists([rawMis[1]], [withoutAbout], {
+      misBaseUrl: MIS_BASE_URL,
+      strapiBaseUrl: STRAPI_BASE_URL,
+    });
+    assert.equal(withoutAboutMerged[0].about, null);
+    assert.equal(withoutAboutMerged[0].incomplete, false);
   });
 
   it('при дублях misId в Strapi берёт запись с самой ранней createdAt', () => {
