@@ -217,6 +217,7 @@ export function mergeSpecialists(
         photo: misPhoto,
         specialties: misSpecialties,
         education: '',
+        about: null,
         accreditations: [],
         workSchedule: '',
         receptionHours: '',
@@ -232,6 +233,7 @@ export function mergeSpecialists(
     const position = hasText(strapiRecord.position) ? strapiRecord.position : '';
     const strapiSpecialties = normalizeStrapiSpecialties(strapiRecord.specialties);
     const education = typeof strapiRecord.education === 'string' ? strapiRecord.education : '';
+    const about = typeof strapiRecord.about === 'string' ? strapiRecord.about : null;
     const accreditations = normalizeAccreditations(strapiRecord.accreditations);
     const workSchedule = hasText(strapiRecord.workSchedule)
       ? strapiRecord.workSchedule
@@ -253,6 +255,7 @@ export function mergeSpecialists(
       specialties:
         strapiSpecialties.length > 0 ? strapiSpecialties : misSpecialties,
       education,
+      about,
       accreditations,
       workSchedule,
       receptionHours,
