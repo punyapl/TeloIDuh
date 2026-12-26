@@ -1,4 +1,4 @@
-import { getDoctorById, getDoctors } from '@/shared/api';
+import { buildApiUrl, getDoctorById, getDoctors } from '@/shared/api';
 import type { DoctorAccreditation, DoctorDocument } from '@/shared/api';
 import { getStrapiMediaUrl } from '@/shared/lib/getStrapiMediaUrl';
 import { getPreviewSecret, isPreviewMode } from '@/shared/lib/preview';
@@ -159,7 +159,7 @@ const getPreviewSpecialistsUrl = (
         if (value !== undefined) search.set(key, String(value));
     });
     const query = search.toString();
-    return `/api/preview/specialists${query ? `?${query}` : ''}`;
+    return buildApiUrl(`/preview/specialists${query ? `?${query}` : ''}`);
 };
 
 const fetchPreviewSpecialists = async (

@@ -29,7 +29,7 @@ npm start
 
 ### Локальная разработка с МИС
 
-Запросы фронта к врачам и услугам идут на относительный `/api`. В dev-режиме webpack-dev-server проксирует их на backend, по умолчанию — на `http://localhost:3001`. Backend по умолчанию тоже слушает порт 3000, поэтому для совместного запуска укажите ему другой порт.
+По умолчанию запросы фронта к врачам, услугам и записи идут на относительный `/api`. В dev-режиме webpack-dev-server проксирует их на backend, по умолчанию — на `http://localhost:3001`. Backend по умолчанию тоже слушает порт 3000, поэтому для совместного запуска укажите ему другой порт. Для production-сборки публичный адрес API задаётся переменной `apiUrl`.
 
 ```bash
 cd backend
@@ -60,15 +60,17 @@ emailJSRequestTemplateId=
 emailJSVacancyTemplateId=
 emailJSPublicKey=
 
-# Секрет для предпросмотра черновиков из Strapi
-previewSecret=
+# Публичный адрес backend. По умолчанию /api — это dev-прокси ниже.
+# Для production-сборки можно указать, например, https://proxy.example.com/api
+apiUrl=https://proxy.example.com/api
 
 # Только для dev-сервера: адрес backend для относительного /api
 DEV_API_PROXY_TARGET=http://localhost:3001
 ```
 
-- Значения Strapi, карт, EmailJS и предпросмотра подставляются в бандл **во время сборки**. После изменения `.env` нужно перезапустить dev-сервер или пересобрать проект.
+- Значения Strapi, карт, EmailJS и публичный адрес API подставляются в бандл **во время сборки**. После изменения `.env` нужно перезапустить dev-сервер или пересобрать проект.
 - Всё, что подставляется в бандл, видно в браузере. Приватные ключи и токены сюда класть нельзя.
+- `apiUrl` можно передать и флагом сборки: `npm run build:prod -- --env apiUrl=https://proxy.teloiduh.ru/api`. Секрет предпросмотра в frontend не задаётся: его проверяет backend.
 - `DEV_API_PROXY_TARGET` читается только конфигом dev-сервера и не подставляется в бандл. Помимо `.env`, для неё читается одноимённая системная переменная окружения.
 - Остальные системные переменные окружения не читаются: только `.env` или флаги `--env`, например `npm run build:prod -- --env strapiURL=https://api.example.com`.
 
@@ -146,13 +148,14 @@ src/
 
 ### Откуда берётся контент
 
-**Из прокси МИС** — относительный `/api` на том же домене. Клиент и DTO лежат в `src/shared/api/`. Прокси находится в `backend/`:
+**Из backend** — публичный адрес API задаётся `apiUrl`, по умолчанию относительный `/api`. Клиент и DTO лежат в `src/shared/api/`. Прокси находится в `backend/`:
 
 | Данные | Эндпоинт прокси | Источник |
 |---|---|---|
 | Услуги | `/api/getCachedServices` | часовой JSON-кеш услуг МИС |
 | Группы и подгруппы услуг | `/api/getGroupsStructure` | структура того же кеша |
 | Врачи | `/api/specialists`, `/api/specialists/:id` | слияние МИС и Strapi по `misId` |
+| Предпросмотр черновиков | `/api/preview/session`, `/api/preview/...` | backend читает Strapi серверным токеном |
 
 Список врачей приходит в едином DTO прокси. Врач без карточки Strapi отдаётся с `incomplete: true`; врач без записи в МИС не отдаётся. Черновики Strapi в публичный список прокси не попадают.
 
@@ -162,11 +165,10 @@ src/
 |---|---|
 | Новости | `/api/news-articles` |
 | Акции | `/api/promotions` |
-| Черновики специалистов (только режим предпросмотра) | `/api/specialists?status=draft` |
 | Вакансии | `/api/vacancies` |
 | Документы | `/api/document-groups` |
 
-Strapi должен разрешать публичное чтение этих коллекций и CORS с домена сайта.
+Strapi должен разрешать публичное чтение опубликованных новостей, акций, вакансий и документов, а также CORS с домена сайта. Специалисты и медиатека Strapi публично не читаются: каталог врачей и черновики для предпросмотра отдаёт backend.
 
 **Из кода** (`src/shared/const/`): направления (`mockDirections.ts`), короткие описания групп услуг (`serviceGroupDescriptions.ts`, по id группы; без записи описание не показывается), FAQ, полезные материалы, контролирующие организации.
 
@@ -180,10 +182,10 @@ Strapi должен разрешать публичное чтение этих 
 ### Предпросмотр черновиков
 
 ```
-/preview?secret=<previewSecret>&path=/news/<slug>&status=draft
+/preview?secret=<preview-secret>&path=/specialists/<misId>&status=draft
 ```
 
-Режим сохраняется в `sessionStorage` до закрытия вкладки. Для специалистов предпросмотр по-прежнему читает черновики из Strapi: старый slug находит черновик по `misId` и перенаправляет на `/specialists/:id`, где страница загружает его из Strapi. Публичный список и остальные страницы врачей работают через прокси МИС.
+Frontend проверяет секрет через `GET` backend `/api/preview/session`, после чего хранит его только в `sessionStorage` до закрытия вкладки. Черновики специалистов, новостей, акций и вакансий загружаются через `/api/preview/...` с заголовком `X-Preview-Secret`; браузер не обращается к Strapi за `status=draft`, а `PREVIEW_SECRET` не встраивается в бандл. Публичный каталог и остальные страницы врачей работают через backend.
 
 ### Cookie и аналитика
 
@@ -191,42 +193,37 @@ Strapi должен разрешать публичное чтение этих 
 
 ## Запуск на сервере
 
-Фронтенд после сборки статический. Для относительного `/api` нужен запущенный backend МИС и reverse proxy на том же домене, что и сайт.
+Фронтенд после сборки статический и может находиться на хостинге. Backend и Strapi размещаются на VPS. Браузер обращается к backend напрямую по отдельному HTTPS-домену, например `https://proxy.teloiduh.ru/api`; этот публичный адрес передаётся при сборке:
 
 ```bash
 npm ci --legacy-peer-deps
-npm run build:prod
+npm run build:prod -- --env apiUrl=https://proxy.teloiduh.ru/api
 # часть файлов из public/ сборка пока не копирует
 cp public/{og-image.png,favicon.ico,apple-touch-icon.png,placeholder.png,yandex_a5eb99e5fc7b60f4.html} build/
 ```
 
-Содержимое `build/` нужно выложить в корень сайта. Пример конфига nginx:
+Адрес API не является секретом. В `ORIGIN_WHITELIST` backend должен входить фактический origin сайта, например `https://teloiduh.ru`; при использовании `www` — также и он. Содержимое `build/` выкладывается на хостинг frontend.
+
+На VPS для `proxy.teloiduh.ru` нужен nginx, который проксирует только `/api/` на backend, слушающий локальный порт. Порт backend нельзя открывать наружу:
 
 ```nginx
 server {
     listen 80;
-    server_name teloiduh.ru;
-    root /var/www/teloiduh;
-    index index.html;
+    server_name proxy.teloiduh.ru;
 
-    # Прокси МИС: фронт всегда ходит на same-origin /api.
-    # Порт и адрес backend выберите по фактическому размещению.
     location /api/ {
         proxy_pass http://127.0.0.1:3001;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
-    # SPA: все неизвестные пути отдаём в index.html
-    location / {
-        try_files $uri $uri/ /index.html;
-    }
+    location / { return 404; }
 }
 ```
 
-HTTPS настраивается отдельно, например через certbot. Сайт рассчитан на корень домена (`publicPath: '/'`).
+После выпуска сертификата `certbot --nginx -d proxy.teloiduh.ru` включает HTTPS. Backend доверяет `X-Forwarded-For` только от loopback-прокси, поэтому nginx должен перезаписывать этот заголовок адресом клиента, как в примере. Адрес и токен МИС, а также серверный токен Strapi остаются только в окружении backend.
 
 Адрес backend МИС и его токен не попадают во фронтенд. `ORIGIN_WHITELIST` backend должен содержать origin сайта. Страницы врачей в `public/sitemap.xml` перечислены по id МИС из текущего справочника; при изменении состава врачей sitemap нужно обновить.
 
@@ -234,6 +231,4 @@ HTTPS настраивается отдельно, например через c
 
 - `build/` не получает `og-image.png`, `placeholder.png` и другие файлы из `public/` (кроме `robots.txt` и `sitemap.xml`). Решение: добавить их в `CopyPlugin` (`config/build/buildPlugins.ts`).
 - Там же указан `public/Политика конфиденциальности.pdf`, которого нет в репозитории.
-- `lint:ts` не запускается: ESLint 9 не читает `.eslintrc.json` без миграции на flat config.
-- `lint:css` не запускается: `stylelint` и его конфиги не установлены в зависимостях проекта.
 - В dev-режиме Bundle Analyzer пишет в консоль `Error parsing bundle asset`.

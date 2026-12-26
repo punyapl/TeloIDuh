@@ -1,5 +1,6 @@
 import axios from "axios";
 import { getPreviewSecret } from "@/shared/lib/preview";
+import { API_BASE_URL, buildApiUrl } from "./apiUrl";
 import type {
     CreateAppointmentRequest,
     CreateAppointmentResponse,
@@ -16,7 +17,7 @@ import type {
 } from "./types";
 
 const apiClient = axios.create({
-    baseURL: "/api",
+    baseURL: API_BASE_URL,
     headers: {
         "Content-Type": "application/json",
     },
@@ -119,7 +120,7 @@ export const verifyPreviewSession = async (
     if (!secret) return false;
 
     try {
-        const response = await fetch("/api/preview/session", {
+        const response = await fetch(buildApiUrl("/preview/session"), {
             cache: "no-store",
             headers: {
                 Accept: "application/json",
@@ -147,7 +148,7 @@ export const getPreviewContentBySlug = async <T>(
     if (!secret) throw new Error("Preview session is not authorized");
 
     const query = new URLSearchParams({ slug }).toString();
-    const response = await fetch(`/api/preview/${resource}?${query}`, {
+    const response = await fetch(buildApiUrl(`/preview/${resource}?${query}`), {
         cache: "no-store",
         headers: {
             Accept: "application/json",

@@ -17,6 +17,7 @@ export function buildPlugins ({
     emailJSRequestTemplateId, 
     emailJSVacancyTemplateId, 
     emailJSPublicKey,
+    apiUrl,
 }: BuildOptions): webpack.WebpackPluginInstance[] {
     const isProd = !isDev
 
@@ -30,6 +31,7 @@ export function buildPlugins ({
         new webpack.DefinePlugin({
             __IS_DEV__: isDev,
             __STRAPI_URL__: JSON.stringify(strapiURL),
+            __API_URL__: JSON.stringify(apiUrl),
             __YMAPKEY__: JSON.stringify(ymapKey),
             __EMAILJS_SERVICE_ID__: JSON.stringify(emailJSServiceId),
             __EMAILJS_REQUEST_TEMPLATE_ID__: JSON.stringify(emailJSRequestTemplateId),

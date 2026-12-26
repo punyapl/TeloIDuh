@@ -117,6 +117,7 @@ export function loadConfig(env = process.env) {
 
   return Object.freeze({
     port: parsePort(env?.PORT),
+    host: readOptional(env, 'HOST') || '127.0.0.1',
     misApiBaseUrl,
     misApiToken,
     originWhitelist,

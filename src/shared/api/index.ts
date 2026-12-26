@@ -11,6 +11,8 @@ export {
     verifyPreviewSession,
 } from "./api";
 
+export { buildApiUrl } from "./apiUrl";
+
 export type {
     ClientRequest,
     CreateAppointmentRequest,

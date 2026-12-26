@@ -25,6 +25,7 @@ declare module '*.webm';
 declare module '*.pdf';
 
 declare const __STRAPI_URL__: string
+declare const __API_URL__: string
 declare const __YMAPKEY__: string
 declare const __EMAILJS_SERVICE_ID__: string
 declare const __EMAILJS_REQUEST_TEMPLATE_ID__: string

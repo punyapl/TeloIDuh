@@ -25,6 +25,7 @@ export default (env: BuildEnv): Configuration => {
     const emailJSRequestTemplateId = env?.emailJSRequestTemplateId ?? envConfig.emailJSRequestTemplateId ?? ''
     const emailJSVacancyTemplateId = env?.emailJSVacancyTemplateId ?? envConfig.emailJSVacancyTemplateId ?? ''
     const emailJSPublicKey = env?.emailJSPublicKey ?? envConfig.emailJSPublicKey ?? ''
+    const apiUrl = String(env?.apiUrl ?? envConfig.apiUrl ?? '/api').trim().replace(/\/+$/, '') || '/api'
     const apiProxyTarget = env?.apiProxyTarget ?? (
         process.env.DEV_API_PROXY_TARGET?.trim()
         || envConfig.DEV_API_PROXY_TARGET
@@ -42,6 +43,7 @@ export default (env: BuildEnv): Configuration => {
         emailJSVacancyTemplateId,
         emailJSPublicKey,
         apiProxyTarget,
+        apiUrl,
         port: PORT,
         project: 'main',
     })

@@ -29,6 +29,7 @@ export interface BuildOptions {
     isDev: boolean;
     port: number;
     apiProxyTarget: string;
+    apiUrl: string;
     strapiURL: string;
     ymapKey: string;
     emailJSPublicKey: string;
